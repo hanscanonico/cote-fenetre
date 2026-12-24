@@ -1,0 +1,47 @@
+#!/bin/sh
+# Brings this machine up to date with the main branch; a timer calls it every two minutes. "host/update --now" also starts the site.
+# This copy of the repository only serves the site: it follows main exactly, also when main goes back.
+# The painted country (tiles, raw maps, what each window sees) is made once with the tools of world/ and stays outside the repository.
+set -eu
+cd "$(dirname "$0")/.."
+export STATE="${STATE:-$HOME/.local/share/fenetre}" RUN_AS="$(id -u):$(id -g)"
+mkdir -p "$STATE/site/tiles" "$STATE/site/raw"
+exec 9>"$STATE/update.lock"
+flock -n 9 || exit 0
+
+# .git/up: the last version that ran; .git/bad: one that did not start, left aside for three hours; .git/failed: when a start failed
+git fetch -q origin main
+new="$(git rev-parse origin/main)"
+[ -z "$(find .git/bad -mmin +180 2>/dev/null)" ] || rm -f .git/bad
+if [ "$(git rev-parse HEAD)" != "$new" ] && [ "$(cat .git/bad 2>/dev/null)" != "$new" ]; then
+  [ -z "$(git status --porcelain)" ] || { echo "files were changed here by hand: nothing is updated"; exit 1; }
+  git reset -q --hard "$new"
+  rm -f .git/failed
+  echo "now at $(git log -1 --format='%h %s')"
+  exec ./host/update "$@" # this file may have changed too
+fi
+here="$(git rev-parse HEAD)" up="$(cat .git/up 2>/dev/null || true)"
+if [ "${1:-}" != "--now" ]; then
+  [ "$up" != "$here" ] || exit 0
+  [ -z "$(find .git/failed -mmin -20 2>/dev/null)" ] || exit 0
+fi
+
+compose() { docker compose -f host/compose.yml "$@"; }
+ask() { curl -fsS --max-time 30 "http://127.0.0.1:8190/api/$1"; }
+if [ -s "$STATE/tiles/version" ] && [ -s "$STATE/site/views.bin" ] \
+  && compose up -d --remove-orphans && compose restart web && compose up -d --wait --wait-timeout 240 \
+  && ask trains | gzip -dc 2>/dev/null | grep -q '"trains"'; then
+  rm -f .git/failed
+  echo "$here" > .git/up
+  echo "the site is up"
+  ask health | grep -q '"names":true,"views":true' || echo "but towns.bin or views.bin suits another network: see docs/COUNTRY.md, steps 8 and 9"
+elif [ -n "$up" ] && [ "$up" != "$here" ]; then
+  echo "$here" > .git/bad
+  git reset -q --hard "$up"
+  echo "this version did not start: back to $(git log -1 --format='%h %s')"
+  exec ./host/update --now
+else
+  touch .git/failed
+  echo "the site did not start"
+  exit 1
+fi

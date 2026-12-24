@@ -1,0 +1,5 @@
+// Which tiles to make: all those close enough to a line that trains use.
+import { around, REACH } from './grid.mjs';
+export class Want { constructor() { this.L = REACH.map(() => new Set()); } add(points) { REACH.forEach((r, k) => around(this.L[k], k, points, r)); return this; } has(k, i, j) { return this.L[k].has(i * 65536 + j); } bytes() { return Buffer.concat(this.L.flatMap(s => { const a = Uint32Array.from(s).sort(); return [Buffer.from(Uint32Array.of(a.length).buffer), Buffer.from(a.buffer)]; })); } static from(b) { const w = new Want(); let o = 0; w.L = w.L.map(() => { const n = b.readUInt32LE(o); o += 4; const s = new Set(); for (let i = 0; i < n; i++, o += 4) s.add(b.readUInt32LE(o)); return s; }); return w; } }
+// one point every `step` metres along a polyline
+export function dots(line, step = 100) { const p = []; let left = 0; for (let i = 0; i + 1 < line.length; i++) { const [ax, ay] = line[i], [bx, by] = line[i + 1], l = Math.hypot(bx - ax, by - ay); let t = left; for (; t < l; t += step) p.push([ax + (bx - ax) * t / l, ay + (by - ay) * t / l]); left = t - l; } p.push(line.at(-1)); return p; }

@@ -10,6 +10,7 @@ Take the window seat of any train that is running in France right now, and see t
 4. **Another hour, another month.** The same place in May, or at dusk: fields change with their crop.
 5. **A poster to keep**, drawn from the view of that very moment.
 6. **"I am on this train."** A traveller on board sees what their own window shows, with names. The position never leaves the phone.
+7. **A window to leave open.** It can fill the screen, with the sound of the ride made on the spot, and goes from train to train by itself.
 
 ## Where the world comes from
 
@@ -27,12 +28,12 @@ Take the window seat of any train that is running in France right now, and see t
 ## How it is built
 
 - `world/` turns the national files into tiles, once, on the server. A block is 8,192 m; the finest tile is 256 m. Nine levels, each twice as coarse as the one before.
-- `trains/` reads the timetable every night and the delays every minute, finds the tracks each train takes, and says where each train is.
+- `trains/` reads the timetable every night and the delays every two minutes, finds the tracks each train takes, and says where each train is.
 - `public/` is the page: a WebGL2 painter with no dependency. Four inks per colour, a lithograph's grain between them.
-- `server/` serves both. No account, no cookie, nothing kept about visitors.
+- `server/` serves both. No account, no cookie. Visits are counted without keeping anything about the visitors.
 
 ## Rules
 
-- What is invented is said to be invented: the seat, the clouds' shapes, the exact speed between two stations.
+- What is invented is said to be invented: the seat, the clouds' shapes, the sound, the exact speed between two stations.
 - Not affiliated with SNCF. No logo, no sound of theirs.
 - Never more than three flashes a second over a large part of the picture.

@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Côté fenêtre",
+  "short_name": "Côté fenêtre",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fdfdfa",
+  "theme_color": "#fdfdfa",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "home.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "home.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,33 @@
+# Côté fenêtre at home: one container, on a computer in a house. Nothing opens a port to the internet: visitors come through the
+# Cloudflare tunnel of the "websites" repository, whose network it joins under the name "fenetre".
+name: fenetre
+services:
+  web:
+    image: node:24-alpine
+    command: node --max-old-space-size=300 server/serve.mjs 8080
+    working_dir: /fenetre
+    init: true
+    restart: unless-stopped
+    user: "${RUN_AS:-1000:1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment: { HOST: 0.0.0.0, STATE: /state, NODE_ENV: production, TZ: Europe/Paris }
+    volumes:
+      - ..:/fenetre:ro
+      - ${STATE:?folder of the painted country}/site:/state # the timetable of the day and the ways found; made again when lost
+      - ${STATE:?folder of the painted country}/tiles:/state/tiles:ro
+      - ${STATE:?folder of the painted country}/raw:/state/raw:ro
+    networks: { tunnel: { aliases: [fenetre] } }
+    ports: ["127.0.0.1:8190:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 90s
+      start_interval: 2s
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+    deploy: { resources: { limits: { memory: 1800m, cpus: "4", pids: 200 } } } # it is not alone on this computer
+networks:
+  tunnel: { external: true, name: websites_edge }

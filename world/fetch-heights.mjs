@@ -1,0 +1,5 @@
+// Fetches every square of heights the wanted tiles need: node world/fetch-heights.mjs want.bin folder [megabytes a second] [hands]
+import { readFileSync } from 'node:fs'; import { Want } from './want.mjs'; import { fetchAll } from './height.mjs';
+const [file, dir, rate = '4.5', hands = '4'] = process.argv.slice(2), w = Want.from(readFileSync(file)), need = new Map(), add = (kind, i, j) => need.set(`${kind} ${i} ${j}`, [kind, i, j]), each = (k, f) => { for (const n of w.L[k]) f(Math.floor(n / 65536), n % 65536); };
+each(2, (i, j) => add('g16', i >> 3, j >> 3)); each(3, (i, j) => add('g16', i >> 2, j >> 2)); each(0, (i, j) => add('g4', i >> 3, j >> 3)); each(1, (i, j) => { add('g8', i >> 3, j >> 3); add('h4', i >> 2, j >> 2); }); for (let j = 91; j <= 110; j++) for (let i = 0; i <= 19; i++) add('g64', i, j);
+const all = [...need.values()], count = {}; for (const [k] of all) count[k] = (count[k] ?? 0) + 1; console.log(JSON.stringify(count)); if (dir !== 'count') { const order = { g64: 5, g16: 4, g8: 3, g4: 2, h4: 1 }; all.sort((a, b) => order[a[0]] - order[b[0]]); process.exitCode = await fetchAll(dir, all, { rate: +rate * 1e6, hands: +hands }) ? 1 : 0; }
