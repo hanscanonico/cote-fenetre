@@ -9,4 +9,4 @@ export const TREES = ['none', 'leaf', 'conifer', 'poplar', 'evergreen', 'larch',
 // roofs and walls
 export const ROOFS = ['tile', 'slate', 'zinc', 'flat', 'sheet', 'glass', 'stone', 'other']; export const WALLS = ['plaster', 'stone', 'brick', 'concrete', 'wood', 'cladding', 'glass', 'other'];
 // single things that stand up
-export const THINGS = ['steeple', 'turbine', 'pylon', 'mast', 'chimney', 'watertower', 'cross', 'lighthouse', 'tower', 'silo', 'tank', 'pole']; export const LINES = ['wire', 'bridge', 'platform', 'wall', 'barrier', 'railbridge', 'dam', 'cable'];
+export const THINGS = ['steeple', 'turbine', 'pylon', 'mast', 'chimney', 'watertower', 'cross', 'lighthouse', 'tower', 'silo', 'tank', 'pole', 'pier', 'arch']; export const LINES = ['wire', 'bridge', 'platform', 'wall', 'barrier', 'railbridge', 'dam', 'cable'];

@@ -5,6 +5,8 @@ let skew = given?.now ? given.now - Date.now() : 0; const now = () => Date.now()
 // a moment may be asked for by the clock (at), or by the seconds since the train set off (t)
 const wish = Q.has('at') ? +Q.get('at') : Q.has('t') && given?.train ? (given.train.stops[0].dep + +Q.get('t')) * 1000 : null;
 const S = { side: Q.get('side') === 'left' ? -1 : Q.get('side') === 'right' ? 1 : given?.side ?? 1, ahead: wish != null ? wish - now() : 0, held: calm.matches ? wish ?? now() : null, month: null, hour: null, sky: 'real', weather: null };
+// a poster opens the window in its own season, at its own hour
+if (+Q.get('month') >= 1 && +Q.get('month') <= 12) S.month = Math.floor(+Q.get('month')) - 1; if (Q.has('hour') && +Q.get('hour') >= 0 && +Q.get('hour') < 24) S.hour = +Q.get('hour'); if (Object.hasOwn(W.skies, Q.get('sky') ?? '')) S.sky = Q.get('sky');
 let J = given?.train ? new Journey(given.train) : null, E = null, strip = null, G = null, P = null, names = null, li = null, lit = {}, last = null, off = 0, slip = 0;
 const view = () => S.held ?? now() + S.ahead; // milliseconds: the moment being looked at
 

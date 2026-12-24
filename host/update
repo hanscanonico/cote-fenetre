@@ -28,6 +28,7 @@ if [ -s "$STATE/tiles/version" ] && [ -s "$STATE/site/views.bin" ] \
   rm -f .git/failed
   git rev-parse HEAD > .git/up
   echo "the site is up"
+  curl -fsS http://127.0.0.1:8190/api/health | grep -q '"names":true,"views":true' || echo "but towns.bin or views.bin suits another network: see docs/COUNTRY.md, steps 6 and 7"
 else
   rm -f .git/up
   touch .git/failed

@@ -1,8 +1,8 @@
-// Heights from IGN's map service, kept small: ground at 4, 8, 16 and 64 m, and the height of whatever stands on it at 4 m (laser survey).
+// Heights from IGN's map service, kept small: ground at 4, 8, 16 and 64 m, the height of whatever stands on it at 4 m (laser survey), and here and there the ground of that same survey (l4, see laser.mjs).
 import { inflateSync, zstdCompressSync, zstdDecompressSync } from 'node:zlib'; import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-const G = 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', H = 'IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93';
+const G = 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', L = 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93', H = 'IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93';
 // a square of `size` metres: ground samples fall on the corners of the cells, one row more on every side; the heights above ground fall in the middle of theirs
-export const KIND = { g4: { size: 2048, step: 4, layer: G, edge: 1 }, g8: { size: 4096, step: 8, layer: G, edge: 1 }, g16: { size: 8192, step: 16, layer: G, edge: 1 }, g64: { size: 65536, step: 64, layer: G, edge: 1 }, h4: { size: 2048, step: 4, layer: H, edge: 0 } };
+export const KIND = { g4: { size: 2048, step: 4, layer: G, edge: 1 }, g8: { size: 4096, step: 8, layer: G, edge: 1 }, g16: { size: 8192, step: 16, layer: G, edge: 1 }, g64: { size: 65536, step: 64, layer: G, edge: 1 }, h4: { size: 2048, step: 4, layer: H, edge: 0 }, l4: { size: 2048, step: 4, layer: L, edge: 1 } };
 export const side = k => KIND[k].size / KIND[k].step + (KIND[k].edge ? 3 : 0);
 export const address = (k, i, j) => { const { size, step, layer, edge } = KIND[k], n = side(k), x = i * size - (edge ? step * 1.5 : 0), y = j * size - (edge ? step * 1.5 : 0); return `https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&LAYERS=${layer}&CRS=EPSG:2154&BBOX=${x},${y},${x + n * step},${y + n * step}&WIDTH=${n}&HEIGHT=${n}&FORMAT=image/tiff&FORMAT_OPTIONS=compression:deflate`; };
 // the TIFF the service sends: one band of 32-bit floats, in strips
@@ -13,7 +13,9 @@ export function keep(kind, v, n) { if (kind[0] === 'h') { const q = new Uint8Arr
 // rows run from south to north here, the other way round from the image
 export function open(kind, bytes) { const n = side(kind), d = zstdDecompressSync(bytes); if (kind[0] === 'h') { const v = new Uint8Array(n * n); for (let j = 0; j < n; j++) v.set(d.subarray((n - 1 - j) * n, (n - j) * n), j * n); return v; } const q = new Int32Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.length)), v = new Float32Array(n * n); for (let j = 0; j < n; j++) { let p = 0; for (let i = 0; i < n; i++) { p += q[(n - 1 - j) * n + i]; v[j * n + i] = p / 100; } } return v; }
 export const path = (dir, kind, i, j) => `${dir}/${kind}/${i}_${j}.z`;
-export const load = (dir, kind, i, j) => { const f = path(dir, kind, i, j); return existsSync(f) ? open(kind, readFileSync(f)) : null; };
+// along the shore the service blends land with nothing at all, and answers -405 m or -67 m: such a dot, with nothing beside it, is nothing too
+export function clean(v, n) { const odd = []; for (let q = 0; q < v.length; q++) { if (v[q] >= -3 || v[q] < -500) continue; const a = q % n, b = (q / n) | 0; let bare = false; for (let y = Math.max(0, b - 2); y <= Math.min(n - 1, b + 2) && !bare; y++) for (let x = Math.max(0, a - 2); x <= Math.min(n - 1, a + 2); x++) if (v[y * n + x] < -500) { bare = true; break; } if (bare) odd.push(q); } for (const q of odd) v[q] = -99999; return v; }
+export const load = (dir, kind, i, j) => { const f = path(dir, kind, i, j); if (!existsSync(f)) return null; const v = open(kind, readFileSync(f)); return kind[0] === 'h' ? v : clean(v, side(kind)); };
 const wait = ms => new Promise(f => setTimeout(f, ms));
 // fetches every square still missing, a few at a time, never faster than `rate` bytes a second
 export async function fetchAll(dir, wanted, { rate = 4.5e6, hands = 4, log = console.log } = {}) { const todo = wanted.filter(([k, i, j]) => !existsSync(path(dir, k, i, j))); for (const k of new Set(wanted.map(w => w[0]))) mkdirSync(`${dir}/${k}`, { recursive: true }); let got = 0, done = 0, bad = 0, clock = Date.now(); const start = Date.now(); log(`${todo.length} squares to fetch, ${wanted.length - todo.length} already here`);
