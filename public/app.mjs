@@ -2,7 +2,9 @@ import { engine } from './engine.mjs'; import { light, sun } from './light.mjs';
 const $ = s => document.querySelector(s), D = document.body.dataset, W = WORDS[D.lang], calm = matchMedia('(prefers-reduced-motion: reduce)'), Q = new URLSearchParams(location.search);
 const pane = $('#pane'), canvas = $('#view'), veil = $('#veil'), given = JSON.parse($('#given').textContent || 'null');
 let skew = given?.now ? given.now - Date.now() : 0; const now = () => Date.now() + skew; // the hour of the server, for clocks that are wrong
-const S = { side: Q.get('side') === 'left' ? -1 : Q.get('side') === 'right' ? 1 : given?.side ?? 1, ahead: Q.has('at') ? +Q.get('at') - now() : 0, held: calm.matches ? now() + (Q.has('at') ? +Q.get('at') - now() : 0) : null, month: null, hour: null, sky: 'real', weather: null };
+// a moment may be asked for by the clock (at), or by the seconds since the train set off (t)
+const wish = Q.has('at') ? +Q.get('at') : Q.has('t') && given?.train ? (given.train.stops[0].dep + +Q.get('t')) * 1000 : null;
+const S = { side: Q.get('side') === 'left' ? -1 : Q.get('side') === 'right' ? 1 : given?.side ?? 1, ahead: wish != null ? wish - now() : 0, held: calm.matches ? wish ?? now() : null, month: null, hour: null, sky: 'real', weather: null };
 let J = given?.train ? new Journey(given.train) : null, E = null, strip = null, G = null, li = null, lit = {}, last = null, off = 0, slip = 0;
 const view = () => S.held ?? now() + S.ahead; // milliseconds: the moment being looked at
 
@@ -50,7 +52,7 @@ $('#pair').addEventListener('click', e => { const b = e.target.closest('button')
 $('#day').addEventListener('click', () => { S.hour = 13; relight(); });
 const relight = () => { lit.k = -1; }, resize = () => { size(); if (last?.cam) E.draw(last.cam, li, { grain: fine.dot, time: view() / 1000 % 1e4 }); };
 let tune = null, pick = null, press = null; $('#season').addEventListener('click', async e => { tune ??= (await import('./season.mjs')).tuner({ S, W, spot: () => last?.s, moment, relight, degrees }); tune.open(e.target); });
-$('#open').addEventListener('click', async () => { pick ??= (await import('./choose.mjs')).chooser({ lang: D.lang, board: t => { board(t); if (S.held != null && !calm.matches) $('#pause').click(); }, now }); pick.open(); });
+$('#open').addEventListener('click', async () => { pick ??= (await import('./choose.mjs')).chooser({ lang: D.lang, board: (t, side) => { if (side) { S.side = side; sides(); } board(t); if (S.held != null && !calm.matches) $('#pause').click(); }, now }); pick.open(); });
 $('#keep').addEventListener('click', async () => { if (!last?.cam || !E) return; press ??= (await import('./keep.mjs')).printer({ S, W, lang: D.lang, E, canvas, J: () => J, now, moment, view, seen: () => ({ cam: last.cam, li, time: view() / 1000 % 1e4 }), resize }); press.open(name?.text ?? ''); });
 // at the end of the line, the next train that leaves from there
 let ended = null; async function after(s, i) { const box = $('#after'), over = !!s.over && S.ahead === 0 && S.held == null; if (!over) { box.hidden = true; ended = null; return; } if (ended === J.t.key) return; ended = J.t.key; const T = J.t; try { const b = await (await fetch(`/api/board?s=${T.stops[i].id}`)).json(), n = b.trains?.find(t => t.seen && t.key !== T.key && t.dep > now() / 1000 + 20); if (J.t !== T && J.t.key !== T.key) return; box.innerHTML = ''; box.append(Object.assign(document.createElement('p'), { textContent: W.arrived })); if (n) { const e = Object.assign(document.createElement('button'), { type: 'button', textContent: W.take('', short(n.to), hour(n.dep)) }); e.addEventListener('click', async () => { const r = await fetch(`/api/train?n=${encodeURIComponent(n.key)}&day=${n.day}`); if (r.ok) board(await r.json()); }); box.append(e); } box.hidden = false; } catch { } }
