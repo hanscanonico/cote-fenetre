@@ -25,7 +25,7 @@ node tests/country.mjs state          # a made-up valley around a real track, in
 STATE=state OFFLINE=1 node server/serve.mjs   # then open http://127.0.0.1:8870
 ```
 
-`docs/COUNTRY.md` tells how to paint the real country: about 30 GB to download and a few hours of work for a good computer.
+`docs/COUNTRY.md` tells how to paint the real country: about 80 GB to download, then a night of work for a good computer.
 
 ```sh
 node --test tests/parts.test.mjs tests/site.test.mjs

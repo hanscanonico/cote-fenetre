@@ -57,7 +57,7 @@ void main(){ float g = grain(), x = q.x / R.z, s = (q.y - F.z) / R.w; vec3 d = n
   float a = acos(min(m, 1.)), w = fwidth(a); c = mix(c, vec3(1., .97, .86), (1. - smoothstep(.0135 - w, .0135 + w, a)) * step(.02, L.w)); o = vec4(c, 1); }`],
   heap: [`${HEAD}
 layout(location=0) in vec2 g; layout(location=1) in vec4 at; layout(location=2) in vec4 more; uniform vec3 org; ${VIEW}
-out vec2 q; out float d; flat out vec2 k; void main(){ vec3 p = at.xyz + org; d = length(p.xy); vec2 r = vec2(p.y, -p.x) / d; p.xy += r * (g.x - .5) * at.w * 3.2 * (more.y > .5 ? -1. : 1.); p.z += g.y * at.w - drop(p.xy); q = g; k = more.xy; gl_Position = see(p); gl_Position.z = gl_Position.w * .9999; }`, `${HEAD}
+out vec2 q; out float d; flat out vec2 k; void main(){ vec3 p = at.xyz + org; d = length(p.xy); p.xy += R.xy * (g.x - .5) * at.w * 3.2 * (more.y > .5 ? -1. : 1.); p.z += g.y * at.w - drop(p.xy); q = g; k = more.xy; gl_Position = see(p); gl_Position.z = gl_Position.w * .9999; }`, `${HEAD}
 in vec2 q; in float d; flat in vec2 k; uniform sampler2D B; out vec4 o; ${INK}
 void main(){ float g = grain(); vec2 c = clamp(q, .004, .996), uv = (vec2(mod(k.x, 2.), floor(k.x / 2.)) + vec2(c.x, 1. - c.y)) / vec2(2., 4.); vec4 a = texture(B, uv); float w = max(fwidth(q.y) * .8, .002), al = clamp((a.a - .5) * 12. / 160. / w + .5, 0., 1.); if (al < .02) discard; vec2 m = a.rg * 2. - 1., s = normalize(vec2(dot(L.xy, R.xy) * (k.y > .5 ? -1. : 1.), max(L.z, 0.) + .4)); float T = .26 + .62 * a.b * 1.1 + .26 * dot(m, s) * (.4 + L.w * .6); int i = int(clamp(floor(T * 4. + (g - .5) * .7), 0., 3.)); o = vec4(mix(cloud[i].rgb, haze.rgb, clamp(1. - exp(-d / (haze.w * 3.2)), 0., .82)), al); }`],
   tree: [`${HEAD}
@@ -91,6 +91,9 @@ void main(){ float g = grain(), d = length(p.xy), T = tone(n, hill(p)); int row 
   wire: [`${HEAD}
 layout(location=0) in vec3 at; uniform vec3 org; ${VIEW} out float d; void main(){ vec3 p = at + org; p.z -= drop(p.xy); d = length(p.xy); gl_Position = see(p); }`, `${HEAD}
 in float d; out vec4 o; ${INK} ${NEAR} void main(){ float g = grain(); o = vec4(air(ink(${ROW.metal}, 0, .3, g), d, g), .75 * smoothstep(mov.w * .3, mov.w, d + 1.) * (1. - smoothstep(900., 2600., d))); }`],
+  plate: [`${HEAD}
+layout(location=0) in vec2 q; uniform vec3 org; uniform vec4 box; ${VIEW} out vec2 uv; void main(){ vec3 p = org + vec3(box.xy * (q.x - .5) * box.z, (q.y - .5) * box.w); uv = vec2(q.x, 1. - q.y); gl_Position = see(p); }`, `${HEAD}
+in vec2 uv; out vec4 o; uniform sampler2D B; uniform float fade; ${INK} void main(){ vec4 t = texture(B, uv); if (t.a < .02) discard; float g = grain(); o = vec4(mix(mix(deep.rgb, haze.rgb, .06 + .05 * step(.6, g)), mix(low.rgb, vec3(1), mix(.72, .3, top.w)), t.r / max(t.a, .01)), t.a * fade); }`],
   depth: [`${HEAD}
 void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0, 1); }`, `${HEAD}
 uniform sampler2D DEP; uniform ivec3 at; out vec4 o; void main(){ ivec2 q = clamp(at.xy + (ivec2(gl_FragCoord.xy) - 4) * at.z, ivec2(0), textureSize(DEP, 0) - 1); uint v = min(uint(texelFetch(DEP, q, 0).r * 16777215.), 16777215u); o = vec4(uvec4(v >> 16u, v >> 8u, v, 255u) & 255u) / 255.; }`],
