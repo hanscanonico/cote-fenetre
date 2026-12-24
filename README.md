@@ -11,10 +11,10 @@ There is no photograph and no video. Everything is drawn in the browser from the
 - **The country** (`world/`). The files of IGN, the national mapping agency, are cut into squares of 8 km, then painted into tiles: height, kind of ground, trees one by one, houses with their roofs. Nine levels, each twice as coarse as the one before. Only what lies near a railway is made in full detail.
 - **The trains** (`trains/`). SNCF publishes its timetable and, every two minutes, its delays, but not where its trains are. The site finds the tracks each train takes between two stops, then makes it speed up, keep to the limits of the line and brake, so that it arrives at the hour announced.
 - **What each window sees** (`world/views.mjs`). Every hundred metres of track, rays go out on both sides over the ground, the woods and the houses, until something stops them. The seas, lakes, castles and summits they reach make the strip map of a journey, the names over the picture and the advice on where to sit.
-- **The painting** (`public/engine.mjs`, `public/glsl.mjs`). Each kind of ground has four inks for each month, from light to deep, and a lithograph's grain between them. Trees are drawn by a small program that grows them. What is close goes by in streaks, as it does from a real train.
+- **The painting** (`public/engine.mjs`, `public/glsl.mjs`). Each kind of ground has four inks for each month, from light to deep, and a lithograph's grain between them. Trees are drawn by a small program that grows them, and so are the grasses, reeds, wheat, maize and vines beside the track, as high as they stand in that month. What is close goes by in streaks, as it does from a real train.
 - **The letters** (`public/letters.mjs`). The name of the place fills the width of the poster. Its capitals are built from strokes, so they stretch without growing thinner.
 
-What is invented is said to be on the [about page](https://fenetre.vantage-ledger.com/en/about): where each tree stands inside a wood, doors and windows, and everything but the relief outside France.
+What is invented is said to be on the [about page](https://fenetre.vantage-ledger.com/en/about): where each tree stands inside a wood, every blade of grass, doors and windows, and everything but the relief outside France.
 
 ## Running it
 
