@@ -12,7 +12,7 @@ tiles/      the painted country
 2. **The maps.** `world/cut-all.sh LIST ARCHIVES raw TAG` cuts the archives of IGN's download service as they arrive, then deletes them: BD TOPO by department (tag `t`), RPG by region (`p`), BD Forêt by department (`f`).
 3. **The heights.** `node world/fetch-heights.mjs want.bin height 4.5 4` asks IGN's map service for the squares still missing, at 4.5 MB/s.
 4. **The known places.** `node world/famous.mjs` asks Wikidata for castles, lakes, summits and the like, `node world/sights.mjs` finds the building or the top each one stands for.
-5. **The tiles.** `node world/build-all.mjs raw height want.bin tiles 6` makes the squares still missing with six processes; `node world/top.mjs tiles height` then makes the three coarsest levels from them. Write a new word in `tiles/version`: visitors' browsers keep a tile for as long as that word lasts.
+5. **The tiles.** `node world/build-all.mjs raw height want.bin tiles 6` makes the squares still missing with six processes; `node world/top.mjs tiles height 6` then makes the three coarsest levels from them. Write a new word in `tiles/version`: visitors' browsers keep a tile for as long as that word lasts.
 6. **The names along the tracks.** `node world/along.mjs raw height towns.bin`
 7. **What the windows see.** `node world/views.mjs raw height tiles want.bin towns.bin sights.json views.bin 6`
 
