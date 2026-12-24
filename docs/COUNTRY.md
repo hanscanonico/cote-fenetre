@@ -1,0 +1,21 @@
+# Painting the real country
+
+What the site shows is made once, on a computer with about 100 GB of free disk and 8 threads, then only read. It is made again when the national files change enough to be worth it (once a year is plenty). Everything runs with Node 24 and `7z`, in one folder:
+
+```
+raw/        the national map, cut into squares of 8 km
+height/     ground and laser heights near the railways
+tiles/      the painted country
+```
+
+1. **What to make.** `trains/net-build.mjs` turns the track sections of BD TOPO into `trains/rails.bin` (already in the repository); `world/want.mjs` lists every tile close enough to a line that trains use (`want.bin`).
+2. **The maps.** `world/cut-all.sh LIST ARCHIVES raw TAG` cuts the archives of IGN's download service as they arrive, then deletes them: BD TOPO by department (tag `t`), RPG by region (`p`), BD Forêt by department (`f`).
+3. **The heights.** `node world/fetch-heights.mjs want.bin height 4.5 4` asks IGN's map service for the squares still missing, at 4.5 MB/s.
+4. **The known places.** `node world/famous.mjs` asks Wikidata for castles, lakes, summits and the like, `node world/sights.mjs` finds the building or the top each one stands for.
+5. **The tiles.** `node world/build-all.mjs raw height want.bin tiles 6` makes the squares still missing with six processes; `node world/top.mjs tiles height` then makes the three coarsest levels from them. Write a new word in `tiles/version`: visitors' browsers keep a tile for as long as that word lasts.
+6. **The names along the tracks.** `node world/along.mjs raw height towns.bin`
+7. **What the windows see.** `node world/views.mjs raw height tiles want.bin towns.bin sights.json views.bin 6`
+
+The site then needs `tiles/`, `raw/` (to say what stands at a place), `towns.bin` and `views.bin`. It fetches the timetable by itself, and finds the way between any two stops when it first meets them.
+
+`tests/country.mjs` does all of this in miniature, on a valley that does not exist.

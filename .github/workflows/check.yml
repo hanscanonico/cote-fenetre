@@ -1,0 +1,32 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  parts: # the engine's parts, then the whole site without a browser, on a made-up piece of country
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: node --test tests/parts.test.mjs tests/site.test.mjs
+      - run: sh -n host/update && sh -n host/setup && bash -n world/cut-all.sh
+  page: # the site in a real browser; there is no graphics card here, the processor draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { browser: [chromium, firefox] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm install --no-save --prefix /tmp/pw playwright-core@1.66.1 && node /tmp/pw/node_modules/playwright-core/cli.js install --with-deps ${{ matrix.browser }}
+      - run: sudo apt-get install -y --no-install-recommends xvfb libegl1 libegl-mesa0 libgl1 libglx-mesa0 libgl1-mesa-dri libgbm1
+        if: matrix.browser == 'firefox' # it draws only on a screen, which is pretended here
+      - run: ${{ matrix.browser == 'firefox' && 'xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX"' || '' }} node tests/page.mjs ${{ matrix.browser }}
+        env: { PLAYWRIGHT_CORE: /tmp/pw/node_modules/playwright-core, SCREEN: "${{ matrix.browser == 'firefox' && '1' || '' }}", LIBGL_ALWAYS_SOFTWARE: "1", SHOTS: /tmp/shots }
+      - run: ls -la /tmp/shots 2>/dev/null || true
+        if: failure()
